@@ -15,12 +15,14 @@ import 'widgets.dart';
 
 /// Adds an account, or signs one in again: the core runs the sign-in and
 /// the dialog shows whatever Mozilla asks for (codes, CAPTCHA, a link).
+/// With [onDone] it closes by itself once the account is added, and calls it.
 Future<void> showSignInDialog(
   BuildContext context,
   CoreController core, {
   String email = '',
   SignInState? started,
   VoidCallback? onBrowserRetry,
+  VoidCallback? onDone,
 }) => showDialog<void>(
   context: context,
   barrierDismissible: false,
@@ -29,6 +31,7 @@ Future<void> showSignInDialog(
     email: email,
     started: started,
     onBrowserRetry: onBrowserRetry,
+    onDone: onDone,
   ),
 );
 
@@ -38,12 +41,14 @@ class _SignInDialog extends StatefulWidget {
     required this.email,
     this.started,
     this.onBrowserRetry,
+    this.onDone,
   });
 
   final CoreController core;
   final String email;
   final SignInState? started;
   final VoidCallback? onBrowserRetry;
+  final VoidCallback? onDone;
 
   @override
   State<_SignInDialog> createState() => _SignInDialogState();
@@ -136,6 +141,14 @@ class _SignInDialogState extends State<_SignInDialog> {
       if (s.step == SignInStep.done) {
         _password.clear();
         widget.core.refresh(accountsToo: true);
+        final onDone = widget.onDone;
+        if (onDone != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Navigator.of(context).pop();
+            onDone();
+          });
+        }
       }
       return;
     }

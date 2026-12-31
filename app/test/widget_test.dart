@@ -3983,7 +3983,7 @@ void main() {
     core.dispose();
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('connecting without an account opens the accounts page', (
+  testWidgets('the first connection signs in, then connects by itself', (
     tester,
   ) async {
     stillMotion(tester);
@@ -3991,22 +3991,34 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final api = FakeApi()..hasAccounts = false;
+    final api = FakeApi()
+      ..hasAccounts = false
+      ..on = false
+      ..signInOutcome = {'step': SignInStep.done};
     final core = CoreController(
       () async => api,
       pollInterval: const Duration(hours: 1),
+      turnOn: (on) async => api.on = on,
     );
     await tester.pumpWidget(VpnApp(core: core, settings: AppSettings()));
     core.start();
     await tester.pumpAndSettle();
 
-    // Waiting for an account counts as on: the button would disconnect.
-    await tester.tap(find.byTooltip('Click to disconnect'));
+    // One button on the home page, no trip to the accounts page.
+    expect(find.text('Start free and connect'), findsOneWidget);
+    await tester.tap(find.text('I have a Firefox Account'));
     await tester.pumpAndSettle();
-    // The page that explains accounts, not the sign-in form.
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'new@example.com');
+    await tester.enterText(fields.at(1), 'not-a-real-password');
+    api.hasAccounts = true;
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
+
+    // The dialog closed by itself and the proxy is on.
     expect(find.byType(Dialog), findsNothing);
-    expect(find.text('No accounts yet'), findsOneWidget);
-    expect(find.text('Add account'), findsWidgets);
+    expect(api.on, isTrue);
+    expect(find.text('Start free and connect'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     core.dispose();

@@ -76,6 +76,18 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test --dart-define=GITHUB_REPO=armanlife/arman-vpn-client
+      # Pictures of the home page, to look at before a release.
+      - name: Look
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        working-directory: app
+        run: flutter test --update-goldens tool/look_test.dart
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: look
+          path: app/build/look/*.png
+          if-no-files-found: warn
 
   windows:
     needs: version

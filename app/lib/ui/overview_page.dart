@@ -19,6 +19,7 @@ import 'bypass_apps_page.dart';
 import 'connection_mode.dart';
 import 'format.dart';
 import 'port_dialog.dart';
+import 'rozaneh.dart';
 import 'widgets.dart';
 
 /// The home page: the switch, the state, where the traffic goes, and the
@@ -254,19 +255,137 @@ class _ProblemBox extends StatelessWidget {
   }
 }
 
-/// The accounts page, from the power button without an account; the
-/// sign-in form when no page is given.
-void _openAccounts(
+/// The first connection in one go: signs in (or makes the account, on
+/// Mozilla's own page, with [create]), then connects by itself.
+void _signInAndConnect(
   BuildContext context,
   CoreController core,
-  AppSettings settings,
-  VoidCallback? onOpenAccounts,
-) {
-  if (onOpenAccounts != null) {
-    onOpenAccounts();
-  } else {
-    startAddAccount(context, core, settings);
+  AppSettings settings, {
+  required bool create,
+}) {
+  unawaited(
+    startAddAccount(
+      context,
+      core,
+      settings,
+      browser: create,
+      onDone: () {
+        if (!context.mounted) return;
+        unawaited(
+          runShowingErrors(context, () async {
+            await core.refresh(accountsToo: true);
+            await _turnOn(core);
+          }),
+        );
+      },
+    ),
+  );
+}
+
+Future<void> _turnOn(CoreController core) async {
+  if (core.status?.proxyOn != true) await core.setOn(true);
+  _testAfterPowerOn(core);
+}
+
+/// Without an account: what the first connection takes, and its button.
+class _StartPanel extends StatelessWidget {
+  const _StartPanel({
+    required this.core,
+    required this.settings,
+    required this.palette,
+  });
+
+  final CoreController core;
+  final AppSettings settings;
+  final _HomePalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        children: [
+          Text(
+            faOr(
+              context,
+              'فقط بار اول: ایمیلت رو بزن، کد رو وارد کن، تمام.\n'
+                  'بعدش خودش وصل میشه.',
+              'Only the first time: your email, then the code sent to it.\n'
+                  'It connects by itself after that.',
+            ),
+            textAlign: TextAlign.center,
+            style: text.bodyMedium?.copyWith(color: palette.muted),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFFFB877),
+              foregroundColor: rozanehInk,
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+              textStyle: text.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            onPressed: () =>
+                _signInAndConnect(context, core, settings, create: true),
+            icon: const Icon(Icons.bolt_rounded),
+            label: Text(
+              faOr(context, 'شروع رایگان و اتصال', 'Start free and connect'),
+            ),
+          ),
+          TextButton(
+            onPressed: () =>
+                _signInAndConnect(context, core, settings, create: false),
+            child: Text(
+              faOr(
+                context,
+                'حساب Firefox دارم',
+                'I have a Firefox Account',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
+}
+
+/// Under "Mozilla's servers are blocked": tries the next of the ways to
+/// reach them, in one tap, without the settings.
+class _AnotherWayButton extends StatelessWidget {
+  const _AnotherWayButton({required this.core});
+
+  final CoreController core;
+
+  Future<void> _next() async {
+    await core.editSettings((config) {
+      final proxy = config['proxy'];
+      if (proxy is! Map<String, Object?>) return;
+      proxy['transport'] = switch (proxy['transport']) {
+        'h3' => 'h1',
+        'h1' => 'h2',
+        _ => 'h3',
+      };
+    });
+    await _turnOn(core);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Center(
+      child: FilledButton.tonalIcon(
+        onPressed: core.switchingProxy
+            ? null
+            : () => runShowingErrors(context, _next),
+        icon: const Icon(Icons.alt_route_rounded, size: 18),
+        label: Text(
+          faOr(context, 'امتحان یه راه دیگه', 'Try another way'),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The failures an account causes (signed out, refused, its data used up,
@@ -344,6 +463,7 @@ class _DesktopHome extends StatelessWidget {
       ),
       child: Stack(
         children: [
+          if (p.dark) const Positioned.fill(child: _Stars()),
           Positioned(
             top: -140,
             left: -120,
@@ -469,9 +589,9 @@ class _DesktopHome extends StatelessWidget {
             busy: core.switchingProxy,
             connecting: confirming || status.state.phase == Phase.starting,
             tooltip: on ? l.tapToDisconnect : l.tapToConnect,
-            // No account yet: the accounts page, which explains them.
+            // No account yet: signs in first, then connects.
             onPressed: () => status.totalAccounts == 0
-                ? _openAccounts(context, core, settings, onOpenAccounts)
+                ? _signInAndConnect(context, core, settings, create: true)
                 : runShowingErrors(context, () => _power(!on)),
           ),
         ),
@@ -546,7 +666,7 @@ class _DesktopHome extends StatelessWidget {
                 ? onOpenAccounts
                 : null,
           )
-        else
+        else if (status.totalAccounts != 0)
           // A start failure's hint is general; the core's reason is on
           // hover or a long press.
           Tooltip(
@@ -559,6 +679,11 @@ class _DesktopHome extends StatelessWidget {
               style: theme.textTheme.bodyMedium?.copyWith(color: p.muted),
             ),
           ),
+        if (status.totalAccounts == 0)
+          _StartPanel(core: core, settings: settings, palette: p),
+        if (failure?.code == Failure.unreachable ||
+            (gaveUp && status.connectFailure == Failure.unreachable))
+          _AnotherWayButton(core: core),
         if (failure?.code == Failure.unreachable && onOpenConnection != null)
           _ConnectionSettingsButton(onPressed: onOpenConnection!),
         if (failure?.code == Failure.upstreamProxy &&
@@ -698,6 +823,8 @@ class _DesktopHome extends StatelessWidget {
                   children: [cards[0], const SizedBox(height: 12), cards[1]],
                 ),
         ),
+        const SizedBox(height: 12),
+        const RozanehChannelCard(),
       ],
     );
   }
@@ -1043,8 +1170,6 @@ class _HomePalette {
     required this.error,
     required this.second,
     required this.third,
-    required this.discOff,
-    required this.discOffEdge,
   });
 
   final bool dark;
@@ -1062,8 +1187,6 @@ class _HomePalette {
   /// Colors of the background's soft lights, with the state's.
   final Color second;
   final Color third;
-  final List<Color> discOff;
-  final Color discOffEdge;
 
   static const night = _HomePalette(
     dark: true,
@@ -1079,8 +1202,6 @@ class _HomePalette {
     error: Midnight.error,
     second: Color(0xFFFFB27A),
     third: Color(0xFF8B5CF6),
-    discOff: [Color(0xFF352A73), Color(0xFF1B1744)],
-    discOffEdge: Color(0x1FFFFFFF),
   );
 
   static const day = _HomePalette(
@@ -1097,13 +1218,11 @@ class _HomePalette {
     error: Color(0xFFE5484D),
     second: Color(0xFFFFC08A),
     third: Color(0xFFB79BFF),
-    discOff: [Colors.white, Color(0xFFF1EDFC)],
-    discOffEdge: Color(0x336A4BC4),
   );
 }
 
 /// The phone's home: the switch in the middle over soft lights and wavy
-/// contour lines in the state's color, the state under it, then where the
+/// rays of light, the state under it, then where the
 /// traffic goes and the data used. Light or dark with the app's theme; the
 /// email is on the accounts page.
 class _PhoneHome extends StatelessWidget {
@@ -1287,6 +1406,7 @@ class _PhoneHome extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     return Stack(
       children: [
+        if (p.dark) const Positioned.fill(child: _Stars()),
         // Soft lights in the state's color and two others.
         Positioned(
           top: -120,
@@ -1312,11 +1432,24 @@ class _PhoneHome extends StatelessWidget {
                 children: [
                   const AppLogo(size: 28),
                   const SizedBox(width: 8),
-                  Text(
-                    l.appTitle,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: p.text,
+                  RozanehName(
+                    name: faOr(context, 'روزنه', l.appTitle),
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      faOr(
+                        context,
+                        'یه پنجرهٔ روشن به دنیا',
+                        'A bright window to the world',
+                      ),
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: p.dark ? rozanehSun : p.muted,
+                      ),
                     ),
                   ),
                 ],
@@ -1334,10 +1467,9 @@ class _PhoneHome extends StatelessWidget {
                   busy: core.switchingProxy,
                   connecting: connecting,
                   tooltip: press,
-                  // No account yet: the accounts page, which explains
-                  // them and links to Mozilla's sign-up.
+                  // No account yet: signs in first, then connects.
                   onPressed: () => status.totalAccounts == 0
-                      ? _openAccounts(context, core, settings, onOpenAccounts)
+                      ? _signInAndConnect(context, core, settings, create: true)
                       : runShowingErrors(context, () => _toggle(on)),
                 ),
               ),
@@ -1414,7 +1546,7 @@ class _PhoneHome extends StatelessWidget {
                         : null,
                   ),
                 )
-              else
+              else if (status.totalAccounts != 0)
                 // A start failure's hint is general; the core's reason is
                 // on a long press.
                 Tooltip(
@@ -1445,6 +1577,11 @@ class _PhoneHome extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (status.totalAccounts == 0)
+                _StartPanel(core: core, settings: settings, palette: p),
+              if (failure?.code == Failure.unreachable ||
+                  (gaveUp && status.connectFailure == Failure.unreachable))
+                _AnotherWayButton(core: core),
               if (failure?.code == Failure.unreachable &&
                   onOpenConnection != null)
                 _ConnectionSettingsButton(onPressed: onOpenConnection!),
@@ -1838,6 +1975,8 @@ class _PhoneHome extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 _HomeData(status: status, palette: p, onTap: onOpenAccounts),
+                const SizedBox(height: 12),
+                const RozanehChannelCard(),
               ],
             ],
           ),
@@ -1845,6 +1984,41 @@ class _PhoneHome extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The night's stars behind the home page.
+class _Stars extends StatelessWidget {
+  const _Stars();
+
+  @override
+  Widget build(BuildContext context) => const IgnorePointer(
+    child: RepaintBoundary(child: CustomPaint(painter: _StarsPainter())),
+  );
+}
+
+class _StarsPainter extends CustomPainter {
+  const _StarsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The same sky every time.
+    final random = math.Random(7);
+    final paint = Paint();
+    for (var i = 0; i < 46; i++) {
+      final at = Offset(
+        random.nextDouble() * size.width,
+        random.nextDouble() * size.height * 0.62,
+      );
+      final radius = 0.6 + random.nextDouble() * 1.3;
+      paint.color = Colors.white.withValues(
+        alpha: 0.18 + random.nextDouble() * 0.5,
+      );
+      canvas.drawCircle(at, radius, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StarsPainter old) => false;
 }
 
 /// A soft round light for the background.
@@ -2029,7 +2203,7 @@ class _HomeDelay extends StatelessWidget {
 }
 
 /// The switch: an orb in the state's color with a glow and a thin ring,
-/// over wavy contour lines. It stays still: an endless animation redraws the
+/// over rays of light. It stays still: an endless animation redraws the
 /// window every frame, and kept a CPU core busy even with the window hidden
 /// in the tray.
 class _PowerOrb extends StatelessWidget {
@@ -2065,8 +2239,17 @@ class _PowerOrb extends StatelessWidget {
     final p = palette;
     final area = 250.0 * scale;
     final ring = 186.0 * scale;
-    final disc = 148.0 * scale;
-    final reach = 70.0 * scale;
+    final window = 146.0 * scale;
+    final reach = 120.0 * scale;
+    final failed = accent == p.error;
+    // Shut while off, half open while connecting, open once connected.
+    final open = !on && !connecting
+        ? 0.0
+        : failed
+        ? 0.15
+        : busy || connecting
+        ? 0.45
+        : 1.0;
     return Tooltip(
       message: tooltip,
       child: SizedBox.square(
@@ -2075,10 +2258,9 @@ class _PowerOrb extends StatelessWidget {
           alignment: Alignment.center,
           clipBehavior: Clip.none,
           children: [
-            // Contour lines reaching past the button's area. They stand
-            // still, also while connecting: turned, the layer cannot be
-            // reused, and its seven long paths were drawn again on every
-            // frame, which kept a laptop's GPU busy for as long as a
+            // The light's rays, reaching past the button's area. They stand
+            // still, also while connecting: turned, they were drawn again on
+            // every frame, which kept a laptop's GPU busy for as long as a
             // connection took. The arc alone shows the wait.
             Positioned(
               left: -reach,
@@ -2088,9 +2270,9 @@ class _PowerOrb extends StatelessWidget {
               child: IgnorePointer(
                 child: RepaintBoundary(
                   child: CustomPaint(
-                    painter: _Contours(
-                      color: accent,
-                      alpha: p.dark ? 0.16 : 0.22,
+                    painter: _Rays(
+                      color: failed ? accent : rozanehSun,
+                      alpha: (p.dark ? 0.16 : 0.34) * (on ? 1.5 : 1),
                     ),
                   ),
                 ),
@@ -2103,8 +2285,10 @@ class _PowerOrb extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    accent.withValues(alpha: on ? 0.30 : 0.10),
-                    accent.withValues(alpha: 0),
+                    (failed ? accent : rozanehSun).withValues(
+                      alpha: on ? 0.55 : 0.18,
+                    ),
+                    (failed ? accent : rozanehSun).withValues(alpha: 0),
                   ],
                 ),
               ),
@@ -2124,47 +2308,36 @@ class _PowerOrb extends StatelessWidget {
             // so the ring keeps moving to show the wait is expected and
             // something is still happening.
             if (busy || connecting) _ConnectingRing(size: ring, color: accent),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 400),
-              width: disc,
-              height: disc,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: on
-                      ? [Color.lerp(accent, Colors.white, 0.28)!, accent]
-                      : p.discOff,
+            Material(
+              type: MaterialType.transparency,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(window * 0.38),
+                  bottom: const Radius.circular(6),
                 ),
-                border: Border.all(
-                  color: on
-                      ? Colors.white.withValues(alpha: 0.4)
-                      : p.discOffEdge,
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: on
-                        ? accent.withValues(alpha: 0.5)
-                        : (p.dark ? Colors.black : const Color(0xFF2D2466))
-                              .withValues(alpha: p.dark ? 0.45 : 0.14),
-                    blurRadius: on ? 36 : 26,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
               ),
-              child: Material(
-                type: MaterialType.transparency,
-                shape: const CircleBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  autofocus: autofocus,
-                  onTap: busy ? null : onPressed,
-                  child: Icon(
-                    Icons.power_settings_new_rounded,
-                    size: 58 * scale,
-                    color: on ? Colors.white : (p.dark ? p.muted : p.idle),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                autofocus: autofocus,
+                onTap: busy ? null : onPressed,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: open),
+                  duration: const Duration(milliseconds: 600),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) => Stack(
+                    alignment: const Alignment(0, -0.42),
+                    children: [
+                      RozanehWindow(
+                        height: window,
+                        open: value,
+                        sun: failed ? accent : null,
+                      ),
+                      Icon(
+                        Icons.power_settings_new_rounded,
+                        size: 40 * scale,
+                        color: Color.lerp(Colors.white, rozanehInk, value),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -2290,17 +2463,17 @@ class _ConnectingArc extends CustomPainter {
       old.color != color || old.still != still;
 }
 
-/// How many times the contour lines have been painted. Drawing them costs
+/// How many times the rays have been painted. Drawing them costs
 /// some 3,400 trigonometric calls, so they are painted once, in a layer of
 /// their own, and the arc's frames must not paint them again: the test
 /// watching this catches a missing [RepaintBoundary].
 @visibleForTesting
 int debugContourPaints = 0;
 
-/// Wavy closed lines around the center, like the contours of a map, fading
+/// The light's rays around the window, as on Rozaneh's posters, fading
 /// outwards.
-class _Contours extends CustomPainter {
-  _Contours({required this.color, required this.alpha});
+class _Rays extends CustomPainter {
+  _Rays({required this.color, required this.alpha});
 
   final Color color;
   final double alpha;
@@ -2309,33 +2482,31 @@ class _Contours extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     debugContourPaints++;
     final center = size.center(Offset.zero);
+    final radius = size.shortestSide / 2;
+    final area = Rect.fromCircle(center: center, radius: radius);
     final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    const lines = 7;
-    for (var i = 0; i < lines; i++) {
-      final base = 112.0 + i * 22;
-      final amp = 3.0 + i * 1.6;
-      final path = Path();
-      for (var k = 0; k <= 120; k++) {
-        final a = k / 120 * 2 * math.pi;
-        final r =
-            base +
-            amp * math.sin(3 * a + i * 0.8) +
-            amp * 0.5 * math.sin(5 * a - i * 0.5);
-        final point = center + Offset(math.cos(a) * r, math.sin(a) * r);
-        k == 0
-            ? path.moveTo(point.dx, point.dy)
-            : path.lineTo(point.dx, point.dy);
-      }
-      path.close();
-      paint.color = color.withValues(alpha: alpha * (1 - i / lines));
-      canvas.drawPath(path, paint);
+      ..shader = RadialGradient(
+        colors: [
+          color.withValues(alpha: alpha),
+          color.withValues(alpha: alpha * 0.5),
+          color.withValues(alpha: 0),
+        ],
+        stops: const [0.2, 0.55, 1],
+      ).createShader(area);
+    const rays = 14;
+    const step = 2 * math.pi / rays;
+    final path = Path();
+    for (var i = 0; i < rays; i++) {
+      path
+        ..moveTo(center.dx, center.dy)
+        ..arcTo(area, i * step - math.pi / 2 - step / 4, step / 2, false)
+        ..close();
     }
+    canvas.drawPath(path, paint);
   }
 
   @override
-  bool shouldRepaint(_Contours old) => old.color != color || old.alpha != alpha;
+  bool shouldRepaint(_Rays old) => old.color != color || old.alpha != alpha;
 }
 
 /// The data used of the active account: a ring that fills as it is used,

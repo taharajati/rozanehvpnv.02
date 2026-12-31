@@ -11,6 +11,7 @@ import '../app_settings.dart';
 import '../core/android_core.dart';
 import '../core/core_api.dart';
 import '../core/core_controller.dart';
+import '../core/models.dart';
 import '../desktop/desktop_bridge.dart';
 import '../l10n/app_localizations.dart';
 import 'signin_dialog.dart';
@@ -29,21 +30,26 @@ bool _windowsEnvironmentReady = false;
 int _windowsProxyPort = 0;
 
 /// Adds an account the way the settings say: through the browser page
-/// where that works, else with the email and password form.
+/// where that works, else with the email and password form. [browser]
+/// chooses in place of the settings; [onDone] runs once it is added.
 Future<void> startAddAccount(
   BuildContext context,
   CoreController core,
   AppSettings settings, {
   String email = '',
+  bool? browser,
+  VoidCallback? onDone,
 }) async {
-  if (settings.signInMethod == SignInMethod.browser && browserSignInSupported) {
+  if ((browser ?? settings.signInMethod == SignInMethod.browser) &&
+      browserSignInSupported) {
     await _openBrowserSignIn(
       Navigator.of(context, rootNavigator: true),
       core,
       email,
+      onDone,
     );
   } else {
-    await showSignInDialog(context, core, email: email);
+    await showSignInDialog(context, core, email: email, onDone: onDone);
   }
 }
 
@@ -51,9 +57,11 @@ Future<void> _openBrowserSignIn(
   NavigatorState navigator,
   CoreController core,
   String email,
+  VoidCallback? onDone,
 ) => navigator.push<void>(
   MaterialPageRoute(
-    builder: (_) => BrowserSignInPage(core: core, email: email),
+    builder: (_) =>
+        BrowserSignInPage(core: core, email: email, onDone: onDone),
   ),
 );
 
@@ -199,10 +207,16 @@ class FxaWebChannel {
 /// Signs an account in inside the app's browser view: the person uses
 /// Mozilla's own page, and the captured session goes to the core.
 class BrowserSignInPage extends StatefulWidget {
-  const BrowserSignInPage({super.key, required this.core, this.email = ''});
+  const BrowserSignInPage({
+    super.key,
+    required this.core,
+    this.email = '',
+    this.onDone,
+  });
 
   final CoreController core;
   final String email;
+  final VoidCallback? onDone;
 
   @override
   State<BrowserSignInPage> createState() => _BrowserSignInPageState();
@@ -409,17 +423,24 @@ class _BrowserSignInPageState extends State<BrowserSignInPage> {
       final navigator = Navigator.of(context);
       final page = ModalRoute.of(context);
       final core = widget.core;
+      final onDone = widget.onDone;
+      if (onDone != null && state.step == SignInStep.done) {
+        navigator.pop();
+        onDone();
+        return;
+      }
       // The dialog opens over the page below this one.
       navigator.pop();
       await showSignInDialog(
         navigator.context,
         core,
         started: state,
+        onDone: onDone,
         onBrowserRetry: () async {
           // Let the previous page release its WebView and proxy first.
           await page?.completed;
           if (navigator.mounted) {
-            await _openBrowserSignIn(navigator, core, state.email);
+            await _openBrowserSignIn(navigator, core, state.email, onDone);
           }
         },
       );
@@ -442,9 +463,10 @@ class _BrowserSignInPageState extends State<BrowserSignInPage> {
   void _useForm() {
     final core = widget.core;
     final email = widget.email;
+    final onDone = widget.onDone;
     final navigator = Navigator.of(context);
     navigator.pop();
-    showSignInDialog(navigator.context, core, email: email);
+    showSignInDialog(navigator.context, core, email: email, onDone: onDone);
   }
 
   @override

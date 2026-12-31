@@ -7,6 +7,7 @@ import '../app_settings.dart';
 import '../core/android_core.dart';
 import '../core/core_controller.dart';
 import '../l10n/app_localizations.dart';
+import 'rozaneh.dart';
 import 'widgets.dart';
 
 /// The first run: the user picks a language and a country, and the
@@ -64,7 +65,14 @@ class _WelcomePageState extends State<WelcomePage> {
         if (region.isNotEmpty) routing['region'] = region;
       }),
     );
-    widget.settings.update(language: _language, firstRun: false);
+    widget.settings.update(
+      language: _language,
+      firstRun: false,
+      // Rozaneh's own look is the night; Settings has the others.
+      themeMode: widget.settings.themeMode == ThemeMode.system
+          ? ThemeMode.dark
+          : null,
+    );
   }
 
   @override
@@ -83,11 +91,7 @@ class _WelcomePageState extends State<WelcomePage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.shield_rounded,
-                    size: 56,
-                    color: theme.colorScheme.primary,
-                  ),
+                  const Center(child: RozanehWindow(height: 88)),
                   const SizedBox(height: 16),
                   Text(
                     l.welcomeTitle,
