@@ -13,8 +13,8 @@ import (
 var AppIconICO []byte
 
 // trayFiles are the tray icons by state, made by app/tool/app_icons.py
-// together with the app's tray icons: the symbol, a
-// white ring, with its middle in the state's color. Windows takes the .ico files (several sizes), the
+// together with the app's tray icons: the symbol's
+// window, with its sun in the state's color. Windows takes the .ico files (several sizes), the
 // other systems the 32 px .png files.
 //
 //go:embed tray

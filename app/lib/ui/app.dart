@@ -26,7 +26,7 @@ import 'widgets.dart';
 
 ThemeData _theme(Brightness brightness, Locale locale) {
   final scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF0E7C7B),
+    seedColor: const Color(0xFF5A3D9A),
     brightness: brightness,
   );
   final dark = brightness == Brightness.dark;
@@ -37,11 +37,11 @@ ThemeData _theme(Brightness brightness, Locale locale) {
     colorScheme: scheme,
     fontFamily: font,
     scaffoldBackgroundColor: dark
-        ? const Color(0xFF0E1516)
-        : const Color(0xFFF3F8F7),
+        ? const Color(0xFF110F1F)
+        : const Color(0xFFF7F5FC),
     cardTheme: CardThemeData(
       elevation: 0,
-      color: dark ? const Color(0xFF172022) : Colors.white,
+      color: dark ? const Color(0xFF1B182E) : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4)),
@@ -50,7 +50,7 @@ ThemeData _theme(Brightness brightness, Locale locale) {
   );
   return theme.copyWith(
     navigationRailTheme: NavigationRailThemeData(
-      backgroundColor: dark ? const Color(0xFF121A1B) : const Color(0xFFE6F0EF),
+      backgroundColor: dark ? const Color(0xFF151226) : const Color(0xFFECE8F6),
       // NavigationRail replaces DefaultTextStyle, so retain the resolved
       // platform font instead of letting a null family choose a fallback.
       selectedLabelTextStyle: theme.textTheme.labelLarge!.copyWith(

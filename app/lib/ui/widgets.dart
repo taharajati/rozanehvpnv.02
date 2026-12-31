@@ -179,13 +179,13 @@ String locationName(AppLocalizations l, String code, String name) =>
 
 /// The phone home's colors: a deep navy night and the state's light.
 abstract final class Midnight {
-  static const top = Color(0xFF0C3B40);
-  static const bottom = Color(0xFF051214);
+  static const top = Color(0xFF0F1434);
+  static const bottom = Color(0xFF23174B);
   static const connected = Color(0xFF10D9A0);
   static const busy = Color(0xFFFFB547);
   static const error = Color(0xFFFF5C7A);
-  static const idle = Color(0xFF3FB8B0);
-  static const muted = Color(0xFF94B4B4);
+  static const idle = Color(0xFF9C86FF);
+  static const muted = Color(0xFFB1A9D6);
 }
 
 /// A dark theme for the phone's home and its navigation bar, with the

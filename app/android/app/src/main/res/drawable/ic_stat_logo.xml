@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The notification's small icon and the Quick Settings tile's: the
-     program's symbol (tool/app_icons.py: a ring of four arcs around a
-     light), white on transparent, scaled up to fill the
+     program's symbol (tool/app_icons.py: the window with the sun
+     over mountains), white on transparent, scaled up to fill the
      24 dp square as the status bar's other icons do. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
@@ -11,22 +11,23 @@
     <group
         android:pivotX="12"
         android:pivotY="12"
-        android:scaleX="1.3"
-        android:scaleY="1.3">
+        android:scaleX="1.25"
+        android:scaleY="1.25">
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M3.523,10.043A8.7,8.7 0,0 1,10.043,3.523L10.538,5.667A6.5,6.5 0,0 0,5.667,10.538Z" />
+            android:fillType="evenOdd"
+            android:pathData="M6.736,19.588V8.764A5.264,5.264 0,0 1,17.264,8.764V19.588ZM7.921,19.588V8.764A4.079,4.079 0,0 1,16.079,8.764V19.588Z" />
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M13.957,3.523A8.7,8.7 0,0 1,20.477,10.043L18.333,10.538A6.5,6.5 0,0 0,13.462,5.667Z" />
+            android:fillType="evenOdd"
+            android:pathData="M8.468,17.082L10.063,15.897L12.798,17.811L14.894,16.353L15.532,16.808L15.532,18.996L8.468,18.996Z" />
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M20.477,13.957A8.7,8.7 0,0 1,13.957,20.477L13.462,18.333A6.5,6.5 0,0 0,18.333,13.462Z" />
+            android:fillType="evenOdd"
+            android:pathData="M10.268,12.752a1.732,1.732 0,1 1,3.464 0a1.732,1.732 0,1 1,-3.464 0Z" />
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M10.043,20.477A8.7,8.7 0,0 1,3.523,13.957L5.667,13.462A6.5,6.5 0,0 0,10.538,18.333Z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M9,12a3,3 0,1 1,6 0a3,3 0,1 1,-6 0Z" />
+            android:fillType="evenOdd"
+            android:pathData="M6.297,19.178H17.703a0.7,0.7 0,0 1,0,1.4H6.297a0.7,0.7 0,0 1,0,-1.4Z" />
     </group>
 </vector>
