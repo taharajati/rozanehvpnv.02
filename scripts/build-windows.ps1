@@ -51,7 +51,9 @@ try {
     flutter pub get --offline
     if ($LASTEXITCODE -ne 0) { flutter pub get }
     if ($LASTEXITCODE -ne 0) { throw 'flutter pub get failed' }
-    flutter build windows --release --no-pub --dart-define=APP_VERSION=$version
+    # More --dart-define values, "NAME=value" separated by spaces (build.yml).
+    $defines = @("$env:APP_DART_DEFINES" -split ' ' | Where-Object { $_ } | ForEach-Object { "--dart-define=$_" })
+    flutter build windows --release --no-pub --dart-define=APP_VERSION=$version @defines
     if ($LASTEXITCODE -ne 0) { throw 'flutter build failed' }
 } finally { Pop-Location }
 

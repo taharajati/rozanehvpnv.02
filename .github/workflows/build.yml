@@ -112,6 +112,9 @@ jobs:
           platforms: windows-x86_64.zip=windows-x64
       - name: Build
         shell: pwsh
+        # As in the Android job: Rozaneh's own releases and report.
+        env:
+          APP_DART_DEFINES: GITHUB_REPO=${{ github.repository }} STATS_URL=https://apps.hamdane.ir/vpn/ping
         run: ./scripts/build-windows.ps1
       - name: Release names
         shell: pwsh

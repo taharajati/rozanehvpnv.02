@@ -1,4 +1,4 @@
-# Publishes the Android files of a finished build as a GitHub release, when a
+# Publishes the Android and Windows files of a finished build as a GitHub release, when a
 # tag v* is pushed. The tag goes on a commit that build.yml has already built
 # with every job passing; those same files are the ones published.
 name: Release
@@ -28,6 +28,10 @@ jobs:
           [ -n "$run" ] || { echo "no successful build of this commit" >&2; exit 1; }
           echo "build run $run"
           gh run download "$run" -n android -D out
+          gh run download "$run" -n windows -D out
+          for file in Setup-x64.exe x64.zip; do
+            [ -s "out/Rozaneh-VPN-Windows-$file" ]
+          done
           for abi in arm64-v8a armeabi-v7a universal; do
             [ -s "out/Rozaneh-VPN-Android-$abi.apk" ]
           done
@@ -39,9 +43,9 @@ jobs:
             echo "::error::signed with a throwaway key: add the two ANDROID_KEYSTORE secrets and build again"
             exit 1
           fi
-          cd out && sha256sum Rozaneh-VPN-Android-*.apk | tee SHA256SUMS.txt
+          cd out && sha256sum Rozaneh-VPN-* | tee SHA256SUMS.txt
       - name: Release
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
             --title "روزنه ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md \
-            out/Rozaneh-VPN-Android-*.apk out/SHA256SUMS.txt
+            out/Rozaneh-VPN-* out/SHA256SUMS.txt
