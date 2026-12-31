@@ -5,7 +5,7 @@ import (
 	"runtime"
 )
 
-// AppIconICO is the program's icon, the fox shield, in the sizes Windows
+// AppIconICO is the program's icon, in the sizes Windows
 // uses, the small ones sharpened (made by app/tool/app_icons.py from the
 // same art as the app's icons): the executable's resources (tools/winres).
 //
@@ -13,8 +13,8 @@ import (
 var AppIconICO []byte
 
 // trayFiles are the tray icons by state, made by app/tool/app_icons.py
-// together with the app's tray icons: a disk in the state's color with the
-// logo's shield in white. Windows takes the .ico files (several sizes), the
+// together with the app's tray icons: the symbol, a
+// white ring, with its middle in the state's color. Windows takes the .ico files (several sizes), the
 // other systems the 32 px .png files.
 //
 //go:embed tray

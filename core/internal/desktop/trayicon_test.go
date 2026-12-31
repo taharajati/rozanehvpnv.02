@@ -7,7 +7,8 @@ import (
 )
 
 // Every tray state has its icon in both formats: a PNG with a transparent
-// corner and the symbol's white upright bar in the middle, and an ICO.
+// corner, the symbol's white ring, and a middle in the state's color (white
+// while off or waiting), and an ICO.
 func TestTrayIcons(t *testing.T) {
 	for _, name := range []string{iconRunning, iconRunningAsleep, iconSet, iconSetAsleep, iconWaiting, iconError, iconOff} {
 		data, err := trayFiles.ReadFile("tray/" + name + ".png")
@@ -24,8 +25,15 @@ func TestTrayIcons(t *testing.T) {
 		if _, _, _, a := img.At(0, 0).RGBA(); a != 0 {
 			t.Fatalf("%s: the corner should be transparent", name)
 		}
-		if r, g, b, _ := img.At(16, 13).RGBA(); r>>8 < 0xf0 || g>>8 < 0xf0 || b>>8 < 0xf0 {
-			t.Fatalf("%s: the middle should be the white bar", name)
+		white := func(x, y int) bool {
+			r, g, b, _ := img.At(x, y).RGBA()
+			return r>>8 >= 0xf0 && g>>8 >= 0xf0 && b>>8 >= 0xf0
+		}
+		if !white(7, 8) {
+			t.Fatalf("%s: the ring should be white", name)
+		}
+		if plain := name == iconOff || name == iconWaiting; white(16, 16) != plain {
+			t.Fatalf("%s: the middle's color does not show the state", name)
 		}
 		ico, err := trayFiles.ReadFile("tray/" + name + ".ico")
 		if err != nil || !bytes.Equal(ico[:4], []byte{0, 0, 1, 0}) {
