@@ -1,0 +1,32 @@
+# The core for a Linux server, on its own: built from the server-core branch,
+# so it does not wait for (or cancel) the apps' build.
+name: Server core
+
+on:
+  push:
+    branches: [server-core]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - name: Build
+        run: |
+          bash scripts/build-linux-core.sh
+          cd dist && sha256sum rozaneh-vpn-core-linux-amd64.tar.gz | tee SHA256.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server-core
+          path: |
+            dist/rozaneh-vpn-core-linux-amd64.tar.gz
+            dist/SHA256.txt
+          if-no-files-found: error
