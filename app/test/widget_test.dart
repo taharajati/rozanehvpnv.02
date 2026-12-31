@@ -514,6 +514,19 @@ Finder button(String text) => find.ancestor(
   matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
 );
 
+/// Shows the rows the phone's settings list keeps under Advanced.
+Future<void> showAdvanced(WidgetTester tester, [String name = 'Advanced']) async {
+  final button = find.widgetWithText(TextButton, name);
+  await tester.scrollUntilVisible(
+    button,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   // WARP's last test is kept while the app runs: each test starts without.
   setUp(forgetWarpTest);
@@ -1765,6 +1778,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
+    // The rows few people need wait under Advanced.
+    expect(find.text('Connection'), findsOneWidget);
+    expect(find.text('Relay server'), findsNothing);
+    expect(find.text('Logs'), findsNothing);
+    await showAdvanced(tester);
 
     final tops = [
       for (final name in [
@@ -2279,6 +2297,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
+      if (size.width < 600) await showAdvanced(tester);
       await tester.tap(find.text('Relay server'));
       await tester.pumpAndSettle();
       final shared = find.descendant(
@@ -2396,18 +2415,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(l.navSettings));
         await tester.pumpAndSettle();
-        if (size.width < 600) {
-          // The phone's list keeps the relay under Advanced.
-          final advanced = find.widgetWithText(TextButton, l.sectionAdvanced);
-          await tester.scrollUntilVisible(
-            advanced,
-            200,
-            scrollable: find.byType(Scrollable).first,
-          );
-          await tester.pumpAndSettle();
-          await tester.tap(advanced);
-          await tester.pumpAndSettle();
-        }
+        if (size.width < 600) await showAdvanced(tester, l.sectionAdvanced);
         final relayRow = find.text(l.apiRelay);
         await tester.scrollUntilVisible(
           relayRow,
@@ -3690,6 +3698,7 @@ void main() {
     // Logs cleared stay cleared when the page opens again.
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
+    await showAdvanced(tester);
     await tester.scrollUntilVisible(
       find.text('Logs'),
       300,
@@ -3745,6 +3754,7 @@ void main() {
     expect((control.center.dy - label.center.dy).abs(), lessThan(24));
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    await showAdvanced(tester, 'پیشرفته');
     await tester.scrollUntilVisible(
       find.text('سرور رله'),
       200,
