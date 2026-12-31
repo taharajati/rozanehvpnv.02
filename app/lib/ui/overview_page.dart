@@ -263,6 +263,9 @@ void _signInAndConnect(
   AppSettings settings, {
   required bool create,
 }) {
+  // The start panel is gone as soon as the account is there, so what comes
+  // after shows its errors from the app's navigator.
+  final app = Navigator.of(context, rootNavigator: true).context;
   unawaited(
     startAddAccount(
       context,
@@ -270,9 +273,9 @@ void _signInAndConnect(
       settings,
       browser: create,
       onDone: () {
-        if (!context.mounted) return;
+        if (!app.mounted) return;
         unawaited(
-          runShowingErrors(context, () async {
+          runShowingErrors(app, () async {
             await core.refresh(accountsToo: true);
             await _turnOn(core);
           }),
@@ -1221,8 +1224,8 @@ class _HomePalette {
   );
 }
 
-/// The phone's home: the switch in the middle over soft lights and wavy
-/// rays of light, the state under it, then where the
+/// The phone's home: the switch in the middle over soft lights and rays,
+/// the state under it, then where the
 /// traffic goes and the data used. Light or dark with the app's theme; the
 /// email is on the accounts page.
 class _PhoneHome extends StatelessWidget {
