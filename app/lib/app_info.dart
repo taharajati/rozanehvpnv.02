@@ -16,13 +16,18 @@ const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.0.0');
 /// The GitHub repository, "owner/name", for the source link and the update
 /// check.
 ///
-/// Empty in this app, which then never looks for updates: the original's
-/// releases would replace it with the original. A build may name a repository
-/// of its own (--dart-define=GITHUB_REPO=owner/name).
+/// Empty unless the build names Rozaneh's own (--dart-define=GITHUB_REPO=
+/// owner/name, as the published Android files do): without one the app never
+/// looks for updates, since the original's releases would replace it with
+/// the original.
 const githubRepo = String.fromEnvironment('GITHUB_REPO');
 
 /// The project this app is made from, for the source link in About.
 const upstreamRepo = 'armanlife/arman-vpn-client';
+
+/// Whether updates come from the latest release of [githubRepo] alone: the
+/// manifest below names the original's releases, not this app's.
+const ownReleases = githubRepo != '' && githubRepo != upstreamRepo;
 
 /// The update manifest and its mirror. A build may name others
 /// (--dart-define=UPDATE_MANIFEST_URL=..., UPDATE_MANIFEST_MIRROR=...) to
@@ -114,6 +119,7 @@ Future<Release?> checkForUpdate({
   String current = appVersion,
   UpdateCheck check = UpdateCheck.automatic,
   void Function(List<Announcement>)? onAnnouncements,
+  bool latestOnly = ownReleases,
 }) async {
   final srv = server ?? updateServer;
   final client = HttpClient()
@@ -125,6 +131,9 @@ Future<Release?> checkForUpdate({
   final offline = <Exception>[];
   try {
     final system = os ?? Platform.operatingSystem;
+    if (latestOnly) {
+      return await _latestRelease(client, srv, repo, current, system);
+    }
     var metadata = await _updateMetadata(
       client,
       manifestUrl ?? (srv.isEmpty ? updateManifestUrl : '$srv/$updatesFile'),

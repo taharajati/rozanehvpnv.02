@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -98,6 +99,18 @@ class AppSettings extends ChangeNotifier {
   /// The home page's card when TUN mode refused a program's call or game
   /// (UDP); on unless the user turned it off.
   bool udpNotice = true;
+
+  /// The anonymous daily report (UsageReport): null until the user has seen
+  /// its switch, and nothing is sent then.
+  bool? shareStats;
+
+  /// This copy's random number in the report, new each time the report is
+  /// turned on; empty while it is off.
+  String statsId = '';
+
+  /// The day of the last report, and whether it said connected.
+  String statsSentDay = '';
+  bool statsSentOk = false;
 
   /// The columns the Logs page's Connections tab hides (ConnectionsView):
   /// at first all but the time, the destination, the rule, and the
@@ -256,6 +269,10 @@ class AppSettings extends ChangeNotifier {
         s.autostartShowsWindow = j['autostart_shows_window'] == true;
         s.autoConnect = j['auto_connect'] == true;
         s.udpNotice = j['udp_notice'] != false;
+        if (j['share_stats'] case final bool v) s.shareStats = v;
+        if (j['stats_id'] case final String v) s.statsId = v;
+        if (j['stats_sent_day'] case final String v) s.statsSentDay = v;
+        s.statsSentOk = j['stats_sent_ok'] == true;
         if (j['hidden_connection_columns'] case final List<Object?> v) {
           s.hiddenConnectionColumns = {...v.whereType<String>()};
         }
@@ -292,11 +309,22 @@ class AppSettings extends ChangeNotifier {
     bool? autostartShowsWindow,
     bool? autoConnect,
     bool? udpNotice,
+    bool? shareStats,
+    String? statsSentDay,
+    bool? statsSentOk,
     Set<String>? hiddenConnectionColumns,
   }) {
     this.hiddenConnectionColumns =
         hiddenConnectionColumns ?? this.hiddenConnectionColumns;
     this.udpNotice = udpNotice ?? this.udpNotice;
+    if (shareStats != null && shareStats != this.shareStats) {
+      this.shareStats = shareStats;
+      statsId = shareStats ? _newStatsId() : '';
+      this.statsSentDay = '';
+      this.statsSentOk = false;
+    }
+    this.statsSentDay = statsSentDay ?? this.statsSentDay;
+    this.statsSentOk = statsSentOk ?? this.statsSentOk;
     this.autostart = autostart ?? this.autostart;
     this.autostartShowsWindow =
         autostartShowsWindow ?? this.autostartShowsWindow;
@@ -322,6 +350,14 @@ class AppSettings extends ChangeNotifier {
     this.signInMethod = signInMethod ?? this.signInMethod;
     notifyListeners();
     _saveTail = _saveTail.then((_) => _save());
+  }
+
+  static String _newStatsId() {
+    final random = Random.secure();
+    return [
+      for (var i = 0; i < 16; i++)
+        random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
   }
 
   Future<void> _save() async {
@@ -353,6 +389,10 @@ class AppSettings extends ChangeNotifier {
           'autostart_shows_window': autostartShowsWindow,
           'auto_connect': autoConnect,
           'udp_notice': udpNotice,
+          'share_stats': ?shareStats,
+          'stats_id': statsId,
+          'stats_sent_day': statsSentDay,
+          'stats_sent_ok': statsSentOk,
           'hidden_connection_columns': hiddenConnectionColumns.toList(),
         }),
       );

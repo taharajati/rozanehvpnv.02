@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../app_settings.dart';
 import '../core/android_core.dart';
 import '../core/core_controller.dart';
+import '../core/usage_report.dart';
 import '../l10n/app_localizations.dart';
 import 'rozaneh.dart';
+import 'stats_switch.dart';
 import 'widgets.dart';
 
 /// The first run: the user picks a language and a country, and the
@@ -29,6 +31,7 @@ class _WelcomePageState extends State<WelcomePage> {
   /// A manual region choice always wins over desktop language suggestions.
   bool _regionPicked = false;
   bool _saving = false;
+  bool _stats = true;
 
   @override
   void initState() {
@@ -68,6 +71,7 @@ class _WelcomePageState extends State<WelcomePage> {
     widget.settings.update(
       language: _language,
       firstRun: false,
+      shareStats: statsUrl.isEmpty ? null : _stats,
       // Rozaneh's own look is the night; Settings has the others.
       themeMode: widget.settings.themeMode == ThemeMode.system
           ? ThemeMode.dark
@@ -149,6 +153,13 @@ class _WelcomePageState extends State<WelcomePage> {
                         ),
                     ],
                   ),
+                  if (statsUrl.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    StatsSwitch(
+                      value: _stats,
+                      onChanged: (on) => setState(() => _stats = on),
+                    ),
+                  ],
                   const SizedBox(height: 28),
                   FilledButton(
                     // A TV starts on Start: the remote's OK goes on with

@@ -403,6 +403,21 @@ void main() {
       }
     });
 
+    test('an app with releases of its own never reads the manifest', () async {
+      final url = await serve({
+        'GET /updates.json': (200, '{"android": "9.9.9"}'),
+        'GET /releases/latest': (200, latest),
+      });
+      Future<Release?> look(String current) => checkForUpdate(
+        server: url,
+        os: 'android',
+        current: current,
+        latestOnly: true,
+      );
+      expect((await look('1.0.4'))?.version, '1.0.6');
+      expect(await look('1.0.6'), isNull);
+    });
+
     test('updates.json names versions only', () {
       expect(versionFor({'linux': '1.2.3'}, 'linux'), '1.2.3');
       expect(versionFor({'linux': 'v1.2.3'}, 'linux'), isNull);

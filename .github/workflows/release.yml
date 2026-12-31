@@ -31,6 +31,14 @@ jobs:
           for abi in arm64-v8a armeabi-v7a universal; do
             [ -s "out/Rozaneh-VPN-Android-$abi.apk" ]
           done
+          # A throwaway key would stop every later version from installing
+          # over this one.
+          signer="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          certs="$("$signer" verify --print-certs out/Rozaneh-VPN-Android-universal.apk)"
+          if grep -q 'CN=Android Debug' <<< "$certs"; then
+            echo "::error::signed with a throwaway key: add the two ANDROID_KEYSTORE secrets and build again"
+            exit 1
+          fi
           cd out && sha256sum Rozaneh-VPN-Android-*.apk | tee SHA256SUMS.txt
       - name: Release
         run: |

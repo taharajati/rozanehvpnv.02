@@ -155,7 +155,7 @@ class _MobileShellState extends State<MobileShell> {
           child: AnnouncementOverlay(
             settings: settings,
             onOpenUpdates: () =>
-                _push(l.checkUpdates, () => AboutPage(core: core)),
+                _push(l.checkUpdates, () => AboutPage(core: core, settings: settings)),
             child: Column(
               children: [
                 ?widget.banner,
@@ -373,7 +373,7 @@ class _SettingsListState extends State<_SettingsList> {
           row(
             Icons.info_outline_rounded,
             l.navAbout,
-            () => push(l.navAbout, () => AboutPage(core: core)),
+            () => push(l.navAbout, () => AboutPage(core: core, settings: settings)),
           ),
           // The app's port and the web dashboard: computers only (a narrow
           // window shows this layout too); last of all.

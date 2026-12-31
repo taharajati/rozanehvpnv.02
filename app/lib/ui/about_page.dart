@@ -4,19 +4,23 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_info.dart';
+import '../app_settings.dart';
 import '../core/core_controller.dart';
 import '../core/updates.dart';
+import '../core/usage_report.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
 import 'rozaneh.dart';
 import 'rozaneh_guide.dart';
+import 'stats_switch.dart';
 import 'widgets.dart';
 
 /// The versions, the update check, the source link, and the data folder.
 class AboutPage extends StatefulWidget {
-  const AboutPage({super.key, required this.core});
+  const AboutPage({super.key, required this.core, required this.settings});
 
   final CoreController core;
+  final AppSettings settings;
 
   @override
   State<AboutPage> createState() => _AboutPageState();
@@ -156,6 +160,16 @@ class _AboutPageState extends State<AboutPage> {
                   const SizedBox(height: 10),
                   _UpdateAction(core: widget.core, release: release),
                 ],
+              ],
+              if (statsUrl.isNotEmpty) ...[
+                const Divider(height: 24),
+                ListenableBuilder(
+                  listenable: widget.settings,
+                  builder: (_, _) => StatsSwitch(
+                    value: widget.settings.shareStats ?? false,
+                    onChanged: (on) => widget.settings.update(shareStats: on),
+                  ),
+                ),
               ],
               const Divider(height: 24),
               Row(
