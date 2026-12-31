@@ -85,11 +85,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   const std::wstring key = InstanceKey(command_line_arguments);
   HANDLE instance_mutex =
-      ::CreateMutexW(nullptr, TRUE, (L"Local\\VPNClient-" + key).c_str());
+      ::CreateMutexW(nullptr, TRUE, (L"Local\\RozanehVPN-" + key).c_str());
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
     // Ask the running copy to show its window, and let it take the focus.
     ::AllowSetForegroundWindow(ASFW_ANY);
-    ::PostMessageW(HWND_BROADCAST, ::RegisterWindowMessageW(L"VPNClient.Activate"),
+    ::PostMessageW(HWND_BROADCAST, ::RegisterWindowMessageW(L"RozanehVPN.Activate"),
                    static_cast<WPARAM>(std::stoul(key)), 0);
     if (instance_mutex) {
       ::CloseHandle(instance_mutex);
@@ -108,7 +108,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project, static_cast<WPARAM>(std::stoul(key)), start_hidden);
   Win32Window::Size size(820, 680);
   Win32Window::Point origin = CenteredOrigin(size);
-  if (!window.Create(L"Arman VPN", origin, size)) {
+  if (!window.Create(L"Rozaneh VPN", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

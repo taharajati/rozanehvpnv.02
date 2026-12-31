@@ -21,8 +21,8 @@ func appImageArch() string {
 func appImagePackage(image string) appPackage {
 	name := filepath.Base(image)
 	return appPackage{
-		name:   func(v string) string { return "Arman-VPN-" + v + "-Linux-" + appImageArch() + ".AppImage" },
-		file:   "Arman-VPN-Linux-" + appImageArch() + ".AppImage",
+		name:   func(v string) string { return "Rozaneh-VPN-" + v + "-Linux-" + appImageArch() + ".AppImage" },
+		file:   "Rozaneh-VPN-Linux-" + appImageArch() + ".AppImage",
 		app:    name,
 		core:   name,
 		unpack: func(file, dir string) error { return copyFile(file, filepath.Join(dir, name)) },

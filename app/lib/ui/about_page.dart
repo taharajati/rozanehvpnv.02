@@ -81,7 +81,9 @@ class _AboutPageState extends State<AboutPage> {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final github = githubRepo.isEmpty ? '' : 'https://github.com/$githubRepo';
+    // Without a repository of its own the source link is the original's.
+    const github =
+        'https://github.com/${githubRepo == '' ? upstreamRepo : githubRepo}';
     return ListView(
       padding: pagePadding(context),
       children: [
@@ -95,43 +97,53 @@ class _AboutPageState extends State<AboutPage> {
               Text(l.appTitle, style: theme.textTheme.titleLarge),
               const SizedBox(height: 4),
               Text(l.unofficialNote, style: muted, textAlign: TextAlign.center),
+              const SizedBox(height: 4),
+              Text(
+                'Based on Arman VPN (github.com/$upstreamRepo), GPL-3.0',
+                style: muted,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.ltr,
+              ),
               const SizedBox(height: 20),
               _Line(label: l.appVersionLabel, value: appVersion),
               const Divider(height: 24),
               _Line(label: l.coreVersionLabel, value: status?.version ?? '—'),
-              const Divider(height: 24),
-              // The result and the Download button under the title, so a
-              // phone's narrow screen keeps the text readable.
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.checkUpdates,
-                      style: theme.textTheme.titleSmall,
+              // Without a repository of its own there is nothing to look up.
+              if (githubRepo != '') ...[
+                const Divider(height: 24),
+                // The result and the Download button under the title, so a
+                // phone's narrow screen keeps the text readable.
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l.checkUpdates,
+                        style: theme.textTheme.titleSmall,
+                      ),
                     ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _checking ? null : _check,
-                    icon: _checking
-                        ? const SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.update_rounded, size: 18),
-                    label: Text(_checking ? l.checkingUpdates : l.checkUpdates),
+                    OutlinedButton.icon(
+                      onPressed: _checking ? null : _check,
+                      icon: _checking
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.update_rounded, size: 18),
+                      label: Text(_checking ? l.checkingUpdates : l.checkUpdates),
+                    ),
+                  ],
+                ),
+                if (_result != null) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(_result!, style: muted),
                   ),
                 ],
-              ),
-              if (_result != null) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(_result!, style: muted),
-                ),
-              ],
-              if (_release case final release?) ...[
-                const SizedBox(height: 10),
-                _UpdateAction(core: widget.core, release: release),
+                if (_release case final release?) ...[
+                  const SizedBox(height: 10),
+                  _UpdateAction(core: widget.core, release: release),
+                ],
               ],
               const Divider(height: 24),
               Row(
@@ -142,17 +154,12 @@ class _AboutPageState extends State<AboutPage> {
                       children: [
                         Text(l.sourceCode, style: theme.textTheme.titleSmall),
                         const SizedBox(height: 2),
-                        Text(
-                          github.isEmpty ? l.repoNotSet : github,
-                          style: muted,
-                        ),
+                        Text(github, style: muted),
                       ],
                     ),
                   ),
                   OutlinedButton.icon(
-                    onPressed: github.isEmpty
-                        ? null
-                        : () => openLink(context, github),
+                    onPressed: () => openLink(context, github),
                     icon: const Icon(Icons.open_in_new_rounded, size: 18),
                     label: const Text('GitHub'),
                   ),

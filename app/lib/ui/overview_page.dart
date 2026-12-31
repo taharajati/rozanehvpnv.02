@@ -1077,28 +1077,28 @@ class _HomePalette {
     connected: Midnight.connected,
     busy: Midnight.busy,
     error: Midnight.error,
-    second: Color(0xFF2EA8FF),
-    third: Color(0xFFB45CFF),
-    discOff: [Color(0xFF262E5A), Color(0xFF161C3C)],
+    second: Color(0xFFFFB547),
+    third: Color(0xFF1FA39B),
+    discOff: [Color(0xFF17494D), Color(0xFF0B2A2E)],
     discOffEdge: Color(0x1FFFFFFF),
   );
 
   static const day = _HomePalette(
     dark: false,
-    top: Color(0xFFE9EEFF),
-    bottom: Color(0xFFF9FAFF),
-    text: Color(0xFF151A35),
-    muted: Color(0xFF646C92),
+    top: Color(0xFFDDF1EF),
+    bottom: Color(0xFFF8FCFB),
+    text: Color(0xFF10292B),
+    muted: Color(0xFF557274),
     card: Color(0xD9FFFFFF),
-    cardBorder: Color(0x12202A66),
-    idle: Color(0xFF6A5CF0),
+    cardBorder: Color(0x12104A4D),
+    idle: Color(0xFF0E7C7B),
     connected: Color(0xFF0DB37C),
     busy: Color(0xFFF08C00),
     error: Color(0xFFE5484D),
-    second: Color(0xFF38B6FF),
-    third: Color(0xFFFF7EB6),
-    discOff: [Colors.white, Color(0xFFF0F2FF)],
-    discOffEdge: Color(0x336A5CF0),
+    second: Color(0xFFFFC46B),
+    third: Color(0xFF6FD3CB),
+    discOff: [Colors.white, Color(0xFFEAF6F5)],
+    discOffEdge: Color(0x330E7C7B),
   );
 }
 
@@ -1900,7 +1900,7 @@ class _HomeCard extends StatelessWidget {
           ? null
           : [
               BoxShadow(
-                color: const Color(0xFF2A3375).withValues(alpha: 0.08),
+                color: const Color(0xFF114A4D).withValues(alpha: 0.08),
                 blurRadius: 24,
                 offset: const Offset(0, 8),
               ),
@@ -2147,7 +2147,7 @@ class _PowerOrb extends StatelessWidget {
                   BoxShadow(
                     color: on
                         ? accent.withValues(alpha: 0.5)
-                        : (p.dark ? Colors.black : const Color(0xFF2A3375))
+                        : (p.dark ? Colors.black : const Color(0xFF114A4D))
                               .withValues(alpha: p.dark ? 0.45 : 0.14),
                     blurRadius: on ? 36 : 26,
                     offset: const Offset(0, 10),

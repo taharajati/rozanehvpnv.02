@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The notification's small icon and the Quick Settings tile's: the
-     program's symbol (tool/app_icons.py: four rings joined left-top,
-     top-bottom, bottom-right), white on transparent, scaled up to fill the
+     program's symbol (tool/app_icons.py: a ring of four arcs around a
+     light), white on transparent, scaled up to fill the
      24 dp square as the status bar's other icons do. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
@@ -15,28 +15,18 @@
         android:scaleY="1.3">
         <path
             android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M4.2,12a2.8,2.8 0,1 1,5.6,0a2.8,2.8 0,1 1,-5.6,0ZM5.8,12a1.2,1.2 0,1 1,2.4,0a1.2,1.2 0,1 1,-2.4,0Z" />
+            android:pathData="M3.523,10.043A8.7,8.7 0,0 1,10.043,3.523L10.538,5.667A6.5,6.5 0,0 0,5.667,10.538Z" />
         <path
             android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M9.2,7a2.8,2.8 0,1 1,5.6,0a2.8,2.8 0,1 1,-5.6,0ZM10.8,7a1.2,1.2 0,1 1,2.4,0a1.2,1.2 0,1 1,-2.4,0Z" />
+            android:pathData="M13.957,3.523A8.7,8.7 0,0 1,20.477,10.043L18.333,10.538A6.5,6.5 0,0 0,13.462,5.667Z" />
         <path
             android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M9.2,17a2.8,2.8 0,1 1,5.6,0a2.8,2.8 0,1 1,-5.6,0ZM10.8,17a1.2,1.2 0,1 1,2.4,0a1.2,1.2 0,1 1,-2.4,0Z" />
+            android:pathData="M20.477,13.957A8.7,8.7 0,0 1,13.957,20.477L13.462,18.333A6.5,6.5 0,0 0,18.333,13.462Z" />
         <path
             android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M14.2,12a2.8,2.8 0,1 1,5.6,0a2.8,2.8 0,1 1,-5.6,0ZM15.8,12a1.2,1.2 0,1 1,2.4,0a1.2,1.2 0,1 1,-2.4,0Z" />
+            android:pathData="M10.043,20.477A8.7,8.7 0,0 1,3.523,13.957L5.667,13.462A6.5,6.5 0,0 0,10.538,18.333Z" />
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M8.9799,11.1515L11.1515,8.9799L10.0201,7.8485L7.8485,10.0201Z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M11.2,9L11.2,15L12.8,15L12.8,9Z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M13.9799,16.1515L16.1515,13.9799L15.0201,12.8485L12.8485,15.0201Z" />
+            android:pathData="M9,12a3,3 0,1 1,6 0a3,3 0,1 1,-6 0Z" />
     </group>
 </vector>

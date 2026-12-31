@@ -226,6 +226,10 @@ class _SettingsList extends StatefulWidget {
 class _SettingsListState extends State<_SettingsList> {
   /// What was typed, folded for matching; empty shows the whole list.
   String _query = '';
+
+  /// Whether the rows few people need are shown too; a search always looks
+  /// through all of them.
+  bool _all = false;
   final _search = TextEditingController();
 
   /// On a TV the remote passes the search by: the field opens the keyboard
@@ -250,8 +254,18 @@ class _SettingsListState extends State<_SettingsList> {
     final push = widget.push;
     final onOpenServers = widget.onOpenServers;
     final onOpenAccounts = widget.onOpenAccounts;
-    bool matches(String name) =>
-        _query.isEmpty || foldForSearch(name).contains(_query);
+    final rarelyNeeded = {
+      l.sectionRouting,
+      l.sectionDns,
+      l.apiRelay,
+      l.tlsFragment,
+      l.upstreamProxy,
+      l.navLogs,
+      l.sectionAdvanced,
+    };
+    bool matches(String name) => _query.isEmpty
+        ? _all || !rarelyNeeded.contains(name)
+        : foldForSearch(name).contains(_query);
     // A group keeps only the rows whose name matches, and goes away itself
     // when none of them does.
     Widget? group(String title, List<(String, Widget)> tiles) {
@@ -422,6 +436,17 @@ class _SettingsListState extends State<_SettingsList> {
             ),
           ),
         ...groups,
+        if (_query.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: TextButton.icon(
+              onPressed: () => setState(() => _all = !_all),
+              icon: Icon(
+                _all ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+              ),
+              label: Text(l.sectionAdvanced),
+            ),
+          ),
         if (hits.isNotEmpty)
           SettingsGroup(
             title: l.settingsTitle,

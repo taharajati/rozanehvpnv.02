@@ -9,11 +9,11 @@ void main() {
 
   setUp(() {
     home = Directory.systemTemp.createTempSync('portable-entry');
-    final bundle = Directory('${home.path}/mount/arman-vpn/data')
+    final bundle = Directory('${home.path}/mount/rozaneh-vpn/data')
       ..createSync(recursive: true);
     File('${bundle.path}/app_icon.png').writeAsBytesSync([1, 2, 3]);
     entry = PortableEntry(
-      program: '/home/u/Apps/Arman VPN.AppImage',
+      program: '/home/u/Apps/Rozaneh VPN.AppImage',
       bundleIcon: '${bundle.path}/app_icon.png',
       dataHome: '${home.path}/share',
       systemData: '${home.path}/usr/share',
@@ -25,7 +25,7 @@ void main() {
     expect(await entry.apply(), entry.icon);
     expect(File(entry.icon).readAsBytesSync(), [1, 2, 3]);
     final text = File(entry.entry).readAsStringSync();
-    expect(text, contains('Exec="/home/u/Apps/Arman VPN.AppImage"\n'));
+    expect(text, contains('Exec="/home/u/Apps/Rozaneh VPN.AppImage"\n'));
     expect(text, contains('Icon=${entry.icon}\n'));
     expect(text, contains('StartupWMClass=com.arman.firefoxvpn\n'));
   });
@@ -65,15 +65,15 @@ void main() {
   // "Com.arman.firefoxvpn" and a cog for the window.
   test('a folder run where it was unpacked gets an entry too', () async {
     final folder = PortableEntry(
-      program: '/home/u/arman-vpn/arman-vpn',
+      program: '/home/u/rozaneh-vpn/rozaneh-vpn',
       bundleIcon: entry.bundleIcon,
       dataHome: entry.dataHome,
       systemData: entry.systemData,
     );
     expect(await folder.apply(), folder.icon);
     final text = File(folder.entry).readAsStringSync();
-    expect(text, contains('Exec="/home/u/arman-vpn/arman-vpn"\n'));
-    expect(text, contains('Name=Arman VPN\n'));
+    expect(text, contains('Exec="/home/u/rozaneh-vpn/rozaneh-vpn"\n'));
+    expect(text, contains('Name=Rozaneh VPN\n'));
     expect(text, contains('StartupWMClass=com.arman.firefoxvpn\n'));
   });
 

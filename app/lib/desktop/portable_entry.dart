@@ -47,17 +47,17 @@ class PortableEntry {
   String get packageEntry =>
       '$systemData/applications/com.arman.firefoxvpn.desktop';
 
-  String get entry => '$dataHome/applications/arman-vpn-portable.desktop';
+  String get entry => '$dataHome/applications/rozaneh-vpn-portable.desktop';
 
   /// The icon outside the mount, for the menu, the autostart entry, and
   /// notifications.
-  String get icon => '$dataHome/icons/hicolor/256x256/apps/arman-vpn.png';
+  String get icon => '$dataHome/icons/hicolor/256x256/apps/rozaneh-vpn.png';
 
   /// The entry's text.
   String get desktopFile =>
       '[Desktop Entry]\n'
       'Type=Application\n'
-      'Name=Arman VPN\n'
+      'Name=Rozaneh VPN\n'
       "Comment=Free VPN through Mozilla's servers\n"
       'Exec=${execArg(program)}\n'
       'Icon=$icon\n'

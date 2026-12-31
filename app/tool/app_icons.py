@@ -1,8 +1,7 @@
 """Makes every icon of the program from its symbol, which it draws itself
-(symbol()): four rings at the left, top, bottom, and right, joined along a
-path (left-top, the upright bar top-bottom, bottom-right). From it: the
-symbol alone (white, transparent), the tile (the white symbol on a black
-rounded square), and the tray icons:
+(symbol()): a ring of four arcs with a light in the middle. From it: the
+symbol alone (white and amber, transparent), the tile (the symbol on a deep
+teal rounded square), and the tray icons:
 
 - Android (android/app/src/main/res): an adaptive icon for Android 8+, a
   black background layer and the symbol as the foreground layer, 108 dp
@@ -25,9 +24,8 @@ rounded square), and the tray icons:
   the page icon and the logo.
 - The app's logo (assets/logo.png): the tile, beside its name.
 - The tray icons: the symbol on a dark tile, plain while off; while
-  connecting, one ring after the other along the path is filled (four
-  frames); otherwise a dot of the state's color sits on the last bar,
-  between the third ring and the fourth. The app's tray (assets/tray: .ico for Windows, .png for
+  connecting, one arc after the other lights up (four frames); otherwise the
+  middle has the state's color. The app's tray (assets/tray: .ico for Windows, .png for
   Linux): off, busy1 to busy4, on and idle (green), error (red). The core's
   tray (core/internal/desktop/tray: .ico for Windows, .png elsewhere): one
   icon per state, green while the proxy runs, blue while Windows' system
@@ -52,7 +50,8 @@ RES = os.path.join(APP, 'android', 'app', 'src', 'main', 'res')
 # The symbol's height as a share of the 108 dp canvas. Launchers show about
 # the middle 72 dp (67%), so 0.46 makes it about 70% of the tile.
 ART = 0.46
-BLACK = (0, 0, 0, 255)
+# The tile: deep teal.
+BLACK = (12, 74, 80, 255)
 DENSITY = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 WINDOWS_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 
@@ -69,51 +68,44 @@ ADAPTIVE = '''<?xml version="1.0" encoding="utf-8"?>
 '''
 
 
-# The symbol in a 24 grid: four rings (radius 2.8, 1.6 thick) at the left,
-# top, bottom, and right, joined left-top, top-bottom, bottom-right. The
-# tray shows the state as a dot of DOT radius on the last bar (bottom-right),
-# with a gap of DOT_GAP around it.
-NODES = [(7, 12), (12, 7), (12, 17), (17, 12)]
-EDGES = [(0, 1), (1, 2), (2, 3)]
-RING, STROKE = 2.8, 1.6
-DOT, DOT_GAP = 4.0, 0.3
+# The symbol in a 24 grid: an opening ("rozaneh"): a ring of four arcs with
+# gaps between them, and the light in the middle. The tray shows the state as
+# the color of that light.
+RADIUS, STROKE = 7.6, 2.2
+LIGHT = 3.0
+GAP = 13
+ARCS = [(180, 270), (270, 360), (0, 90), (90, 180)]
 WHITE = (255, 255, 255, 255)
+AMBER = (255, 181, 71, 255)
 
 
-def symbol(size, filled=None):
+def symbol(size, filled=None, light=None):
     """The symbol, white on transparent, on a size px square for the 24
-    grid; filled maps ring indexes to a fill color. Drawn at 4x."""
-    filled = filled or {}
+    grid. filled maps arc indexes to a color; the other arcs are then faint.
+    light is the color of the middle. Drawn at 4x."""
     k = 4
-    s = size * k / 24
-    img = Image.new('RGBA', (size * k, size * k), (0, 0, 0, 0))
+    n = size * k
+    s = n / 24
+    img = Image.new('RGBA', (n, n), (255, 255, 255, 0))
     d = ImageDraw.Draw(img)
-    for i, j in EDGES:
-        d.line([(NODES[i][0] * s, NODES[i][1] * s), (NODES[j][0] * s, NODES[j][1] * s)],
-               fill=WHITE, width=round(STROKE * s))
-    hole = Image.new('L', img.size, 0)
-    holes = ImageDraw.Draw(hole)
-    r, w = RING * s, STROKE * s
-    for x, y in NODES:
-        x, y = x * s, y * s
-        d.ellipse([x - r, y - r, x + r, y + r], fill=WHITE)
-        holes.ellipse([x - r + w, y - r + w, x + r - w, y + r - w], fill=255)
-    img.paste((0, 0, 0, 0), (0, 0), hole)
-    for n, color in filled.items():
-        x, y = NODES[n][0] * s, NODES[n][1] * s
-        d.ellipse([x - r, y - r, x + r, y + r], fill=color)
+    r = RADIUS + STROKE / 2
+    box = [(12 - r) * s, (12 - r) * s, (12 + r) * s, (12 + r) * s]
+    for i, (start, end) in enumerate(ARCS):
+        color = WHITE if filled is None else filled.get(i, (255, 255, 255, 80))
+        d.arc(box, start + GAP, end - GAP, fill=color, width=round(STROKE * s))
+    q = LIGHT
+    d.ellipse([(12 - q) * s, (12 - q) * s, (12 + q) * s, (12 + q) * s], fill=light or WHITE)
     return img.resize((size, size), Image.LANCZOS)
 
 
 def tile_art():
-    """The tile (512 px): a black rounded square of 412 px, the symbol 300
-    px wide in its middle."""
+    """The tile (512 px): a rounded square of 412 px, the symbol 270 px wide
+    in its middle."""
     size, body = 512, 412
     out = Image.new('RGBA', (size, size), (0, 0, 0, 0))
     off = (size - body) // 2
     ImageDraw.Draw(out).rounded_rectangle([off, off, off + body - 1, off + body - 1], radius=round(body * 0.2), fill=BLACK)
-    span = (NODES[3][0] + RING) - (NODES[0][0] - RING)
-    art = symbol(round(300 * 24 / span))
+    art = symbol(round(270 * 24 / (2 * RADIUS + STROKE)), light=AMBER)
     out.alpha_composite(art, ((size - art.width) // 2, (size - art.height) // 2))
     return out
 
@@ -159,18 +151,18 @@ def android(glyph):
 def tv_banner(glyph):
     """Android TV's banner, which its home screen shows in the apps row:
     the symbol and the name, 320 x 180 px (160 x 90 dp at xhdpi), on the
-    app's dark navy (its night theme), which stands out from the TV's black
+    app's dark teal (its night theme), which stands out from the TV's black
     home screen as the other apps' tiles do."""
     from PIL import ImageFont
     w, h = 320, 180
-    top, bottom = (0x26, 0x30, 0x6B), (0x14, 0x1B, 0x3D)
+    top, bottom = (0x11, 0x5A, 0x60), (0x08, 0x2C, 0x30)
     out = Image.new('RGBA', (w, h))
     for y in range(h):
         t = y / (h - 1)
         out.paste(tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)) + (255,), (0, y, w, y + 1))
-    symbol = art_layer(glyph, 96, 1.0)
-    font = ImageFont.truetype(os.path.join(APP, 'assets', 'fonts', 'Vazirmatn-Bold.ttf'), 34)
-    name = 'Arman VPN'
+    symbol = art_layer(glyph, 80, 1.0)
+    font = ImageFont.truetype(os.path.join(APP, 'assets', 'fonts', 'Vazirmatn-Bold.ttf'), 30)
+    name = 'Rozaneh VPN'
     draw = ImageDraw.Draw(out)
     left, top, right, bottom = draw.textbbox((0, 0), name, font=font)
     gap = 14
@@ -257,23 +249,18 @@ TRAY_TILE = (39, 39, 41, 255)
 
 def tray_icon(filled=None, dot=None):
     """A tray icon (80 px): the symbol on a dark rounded tile, its rings
-    filled as filled maps them (index: RGB), and a dot of color dot (RGB) on
-    the last bar."""
+    filled as filled maps them (index: RGB), and its middle in dot (RGB)."""
     n = 320
     img = Image.new('RGBA', (n, n), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([0, 0, n - 1, n - 1], radius=round(n * 0.22), fill=TRAY_TILE)
-    art = symbol(round(n * 1.12), {k: v + (255,) for k, v in (filled or {}).items()})
+    art = symbol(
+        round(n * 1.12),
+        {k: v + (255,) for k, v in filled.items()} if filled else None,
+        light=dot + (255,) if dot else None,
+    )
     off = (n - art.width) // 2
     img.alpha_composite(art, (off, off))
-    if dot:
-        s = art.width / 24
-        (x1, y1), (x2, y2) = NODES[EDGES[-1][0]], NODES[EDGES[-1][1]]
-        x, y = off + (x1 + x2) / 2 * s, off + (y1 + y2) / 2 * s
-        r = (DOT + DOT_GAP) * s
-        d.ellipse([x - r, y - r, x + r, y + r], fill=TRAY_TILE)
-        r = DOT * s
-        d.ellipse([x - r, y - r, x + r, y + r], fill=dot + (255,))
     return img.resize((80, 80), Image.LANCZOS)
 
 
@@ -319,7 +306,7 @@ def tray():
 
 def main():
     square = tile_art()
-    glyph = symbol(1024)
+    glyph = symbol(1024, light=AMBER)
     android(glyph)
     tv_banner(glyph)
     macos(glyph)

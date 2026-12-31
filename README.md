@@ -1,3 +1,27 @@
+# روزنه (Rozaneh VPN)
+
+A personal, modified version of [Arman VPN](https://github.com/armanlife/arman-vpn-client) v1.0.24
+by armanlife, made on 31 December 2026 and licensed, like the original, under the
+[GNU GPL v3](LICENSE). It is not made, supported, or endorsed by the authors of Arman VPN,
+Mozilla, or Fastly.
+
+What differs from the original:
+
+- its own name, icon, colors, Android application ID, and Windows installer ID, so it can be
+  installed beside the original;
+- it never offers or installs the original's updates (`githubRepo` in `app/lib/app_info.dart`);
+- it does not carry the original's private key for its shared relays, so those are not used;
+  a relay of your own (Settings, Advanced) still works;
+- the phone's settings list shows the common rows first and the rest under Advanced;
+- the build workflow makes only the Windows and Android apps, and publishes nothing.
+
+Each person signs in with their own Mozilla account; the data allowance belongs to the account.
+Whoever you give the app to must also be able to get this source code.
+
+The original README follows.
+
+---
+
 <div align="center">
 
 **🇺🇸 English** &nbsp;/&nbsp; [🇨🇳 简体中文](docs/readme/README_zh.md) &nbsp;/&nbsp; [🇷🇺 Русский](docs/readme/README_ru.md) &nbsp;/&nbsp; [🇮🇷 فارسی](docs/readme/README_fa.md)

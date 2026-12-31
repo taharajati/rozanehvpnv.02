@@ -66,7 +66,7 @@ DesktopBridge::DesktopBridge(flutter::BinaryMessenger* messenger, HWND window,
                              WPARAM instance)
     : window_(window),
       taskbar_created_(RegisterWindowMessageW(L"TaskbarCreated")),
-      activate_(RegisterWindowMessageW(L"VPNClient.Activate")),
+      activate_(RegisterWindowMessageW(L"RozanehVPN.Activate")),
       instance_(instance) {
   channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       messenger, "app/desktop", &flutter::StandardMethodCodec::GetInstance());
@@ -344,11 +344,11 @@ void DesktopBridge::SetAutostart(bool enabled, const std::wstring& command) {
   // The value's name before 1.0.9.
   RegDeleteValueW(key, L"Firefox VPN");
   if (enabled && !command.empty()) {
-    RegSetValueExW(key, L"Arman VPN", 0, REG_SZ,
+    RegSetValueExW(key, L"Rozaneh VPN", 0, REG_SZ,
                    reinterpret_cast<const BYTE*>(command.c_str()),
                    static_cast<DWORD>((command.size() + 1) * sizeof(wchar_t)));
   } else {
-    RegDeleteValueW(key, L"Arman VPN");
+    RegDeleteValueW(key, L"Rozaneh VPN");
   }
   RegCloseKey(key);
 }
