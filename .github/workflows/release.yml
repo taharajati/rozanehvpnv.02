@@ -1,0 +1,30 @@
+# Publishes the Android files of a finished build as a GitHub release, when a
+# tag v* is pushed. Which build, and the files' checksums: .github/release.*.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Files of the build
+        run: |
+          . .github/release.env
+          gh run download "$RUN_ID" -n android -D out
+          cd out && sha256sum -c ../.github/release.sha256
+      - name: Release
+        run: |
+          mapfile -t files < <(awk '{print "out/" $2}' .github/release.sha256)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease \
+            --title "روزنه ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md "${files[@]}"
