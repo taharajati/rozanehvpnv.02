@@ -14,6 +14,8 @@ import '../core/core_controller.dart';
 import '../core/models.dart';
 import '../desktop/desktop_bridge.dart';
 import '../l10n/app_localizations.dart';
+import 'rozaneh.dart';
+import 'rozaneh_guide.dart';
 import 'signin_dialog.dart';
 import 'widgets.dart';
 
@@ -113,10 +115,17 @@ Future<bool> _setViewProxy(String? address) async {
 /// core waits until Mozilla reports the session confirmed, and the page
 /// stays open for the code meanwhile.
 class FxaWebChannel {
-  FxaWebChannel({required this.reply, required this.onSession});
+  FxaWebChannel({
+    required this.reply,
+    required this.onSession,
+    this.onPage,
+  });
 
   final void Function(String js) reply;
   final void Function(String email, String sessionToken) onSession;
+
+  /// Gets the path of each page of the sign-in as it comes on screen.
+  final void Function(String path)? onPage;
 
   String _token = '';
 
@@ -131,7 +140,7 @@ class FxaWebChannel {
 (function () {
   if (window.__armanHooked) return;
   window.__armanHooked = true;
-  var send = function (o) { try { $post } catch (e) {} };
+  var send = function (o) { try { $post return true; } catch (e) { return false; } };
   var onChannel = function (e) {
     var d = e.detail;
     if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } }
@@ -139,6 +148,15 @@ class FxaWebChannel {
   };
   window.addEventListener('WebChannelMessageToChrome', onChannel);
   document.addEventListener('WebChannelMessageToChrome', onChannel);
+  // The page changes its address without loading again.
+  var shown = null;
+  var where = function () {
+    var path = location.pathname;
+    if (location.host !== 'accounts.firefox.com' || path === shown) return;
+    if (send({ kind: 'page', path: path })) shown = path;
+  };
+  where();
+  setInterval(where, 400);
   window.__armanReply = function (id, messageId, command, data) {
     var detail = { id: id, message: { messageId: messageId, command: command, data: data } };
     window.dispatchEvent(new CustomEvent('WebChannelMessageToContent', { detail: detail }));
@@ -158,7 +176,13 @@ class FxaWebChannel {
         return;
       }
     }
-    if (m is! Map || m['kind'] != 'webchannel') return;
+    if (m is! Map) return;
+    if (m['kind'] == 'page') {
+      final path = m['path'];
+      if (path is String) onPage?.call(path);
+      return;
+    }
+    if (m['kind'] != 'webchannel') return;
     _webchannel(m['detail']);
   }
 
@@ -226,6 +250,7 @@ class _BrowserSignInPageState extends State<BrowserSignInPage> {
   late final FxaWebChannel _channel = FxaWebChannel(
     reply: _runJs,
     onSession: _gotSession,
+    onPage: _gotPage,
   );
 
   ww.WebviewController? _windows;
@@ -234,6 +259,7 @@ class _BrowserSignInPageState extends State<BrowserSignInPage> {
   wf.WebViewController? _view;
   String? _error;
   bool _loading = true;
+  SignInPageStep _step = SignInPageStep.email;
   // The core's sign-in that follows the page's session, and the timer
   // asking for its state.
   String? _signIn;
@@ -372,6 +398,11 @@ class _BrowserSignInPageState extends State<BrowserSignInPage> {
     setState(() => _view = c);
   }
 
+  void _gotPage(String path) {
+    final step = SignInPageStep.ofPath(path);
+    if (mounted && step != null && step != _step) setState(() => _step = step);
+  }
+
   void _runJs(String js) {
     _windows?.executeScript(js);
     _view?.runJavaScript(js);
@@ -481,19 +512,37 @@ class _BrowserSignInPageState extends State<BrowserSignInPage> {
       // No way to the form up here: two sign-in offers at once mislead.
       // The form stays only on the error screen, for when the browser
       // view itself cannot run.
-      appBar: AppBar(title: Text(l.signInMethodBrowser)),
+      appBar: AppBar(
+        title: Text(
+          faOr(context, 'ساخت اکانت یا ورود', l.signInMethodBrowser),
+        ),
+        actions: [
+          IconButton(
+            tooltip: faOr(context, 'آموزش', 'Help'),
+            onPressed: () => openRozanehGuide(context),
+            icon: const Icon(Icons.help_outline_rounded),
+          ),
+        ],
+      ),
       body: _error != null
           ? _Problem(message: _error!, onUseForm: _useForm)
-          : Stack(
+          : Column(
               children: [
-                if (view != null) Positioned.fill(child: view),
-                if (_loading || view == null)
-                  const Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: LinearProgressIndicator(),
+                SignInGuideBar(step: _step),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      if (view != null) Positioned.fill(child: view),
+                      if (_loading || view == null)
+                        const Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: LinearProgressIndicator(),
+                        ),
+                    ],
                   ),
+                ),
               ],
             ),
     );

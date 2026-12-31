@@ -9,6 +9,7 @@ import '../core/updates.dart';
 import '../l10n/app_localizations.dart';
 import '../platform.dart';
 import 'rozaneh.dart';
+import 'rozaneh_guide.dart';
 import 'widgets.dart';
 
 /// The versions, the update check, the source link, and the data folder.
@@ -107,6 +108,14 @@ class _AboutPageState extends State<AboutPage> {
               ),
               const SizedBox(height: 16),
               const RozanehChannelCard(),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => openRozanehGuide(context),
+                icon: const Icon(Icons.menu_book_rounded, size: 18),
+                label: Text(
+                  faOr(context, 'آموزش قدم‌به‌قدم', 'Step by step guide'),
+                ),
+              ),
               const SizedBox(height: 20),
               _Line(label: l.appVersionLabel, value: appVersion),
               const Divider(height: 24),

@@ -20,6 +20,7 @@ import 'connection_mode.dart';
 import 'format.dart';
 import 'port_dialog.dart';
 import 'rozaneh.dart';
+import 'rozaneh_guide.dart';
 import 'widgets.dart';
 
 /// The home page: the switch, the state, where the traffic goes, and the
@@ -312,10 +313,10 @@ class _StartPanel extends StatelessWidget {
           Text(
             faOr(
               context,
-              'فقط بار اول: ایمیلت رو بزن، کد رو وارد کن، تمام.\n'
-                  'بعدش خودش وصل میشه.',
-              'Only the first time: your email, then the code sent to it.\n'
-                  'It connects by itself after that.',
+              'فقط بار اول یه اکانت رایگان می‌سازی: ایمیل، یه رمز تازه و '
+                  'کدی که برات ایمیل میشه. بعدش خودش وصل میشه.',
+              'Only the first time you make a free account: your email, a new '
+                  'password, and the code sent to you. Then it connects.',
             ),
             textAlign: TextAlign.center,
             style: text.bodyMedium?.copyWith(color: palette.muted),
@@ -347,6 +348,11 @@ class _StartPanel extends StatelessWidget {
                 'I have a Firefox Account',
               ),
             ),
+          ),
+          TextButton.icon(
+            onPressed: () => openRozanehGuide(context),
+            icon: const Icon(Icons.menu_book_rounded, size: 18),
+            label: Text(faOr(context, 'آموزش قدم‌به‌قدم', 'Step by step guide')),
           ),
         ],
       ),

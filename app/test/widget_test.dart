@@ -4006,6 +4006,11 @@ void main() {
 
     // One button on the home page, no trip to the accounts page.
     expect(find.text('Start free and connect'), findsOneWidget);
+    await tester.tap(find.text('Step by step guide'));
+    await tester.pumpAndSettle();
+    expect(find.text('How to use Rozaneh'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('I have a Firefox Account'));
     await tester.pumpAndSettle();
     final fields = find.byType(TextFormField);

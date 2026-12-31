@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arman_vpn/ui/browser_signin.dart';
+import 'package:arman_vpn/ui/rozaneh_guide.dart';
 
 void main() {
   group('FxaWebChannel', () {
     late List<String> replies;
     late List<(String, String)> sessions;
+    late List<String> pages;
     late FxaWebChannel channel;
 
     // A message as the injected script posts it: WebView2 hands over a
@@ -25,9 +27,11 @@ void main() {
     setUp(() {
       replies = [];
       sessions = [];
+      pages = [];
       channel = FxaWebChannel(
         reply: replies.add,
         onSession: (email, token) => sessions.add((email, token)),
+        onPage: pages.add,
       );
     });
 
@@ -68,6 +72,22 @@ void main() {
         }),
       );
       expect(sessions.map((s) => s.$2), [first, second]);
+    });
+
+    test('says which page is on screen, for the guide above it', () {
+      channel.handle(jsonEncode({'kind': 'page', 'path': '/signup'}));
+      channel.handle({'kind': 'page', 'path': 7});
+      expect(pages, ['/signup']);
+      expect(sessions, isEmpty);
+
+      expect(SignInPageStep.ofPath('/'), SignInPageStep.email);
+      expect(SignInPageStep.ofPath('/signup'), SignInPageStep.newPassword);
+      expect(SignInPageStep.ofPath('/signin/'), SignInPageStep.password);
+      expect(
+        SignInPageStep.ofPath('/confirm_signup_code'),
+        SignInPageStep.code,
+      );
+      expect(SignInPageStep.ofPath('/legal/terms'), isNull);
     });
 
     test('ignores what is no session', () {

@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:arman_vpn/app_settings.dart';
 import 'package:arman_vpn/core/core_controller.dart';
 import 'package:arman_vpn/ui/app.dart';
+import 'package:arman_vpn/ui/rozaneh_guide.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +37,7 @@ void main() {
     bool firstRun = false,
     bool connected = false,
     Size size = const Size(400, 860),
+    Widget? page,
   }) async {
     stillMotion(tester);
     tester.view.physicalSize = size * 2;
@@ -53,6 +55,12 @@ void main() {
     core.start();
     await tester.pumpAndSettle();
     if (connected) await core.runTest();
+    if (page != null) {
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push<void>(MaterialPageRoute(builder: (_) => page))
+          .ignore();
+    }
     await tester.runAsync(
       () => precacheImage(
         const AssetImage('assets/logo.png'),
@@ -79,6 +87,35 @@ void main() {
       phone()
         ..hasAccounts = false
         ..on = false,
+    ),
+  );
+  testWidgets(
+    'guide',
+    (t) => picture(
+      t,
+      'guide',
+      phone(),
+      size: const Size(400, 1260),
+      page: const RozanehGuidePage(),
+    ),
+  );
+  testWidgets(
+    'signin',
+    (t) => picture(
+      t,
+      'signin',
+      phone(),
+      page: Scaffold(
+        appBar: AppBar(title: const Text('ساخت اکانت یا ورود')),
+        body: ListView(
+          children: [
+            for (final step in SignInPageStep.values) ...[
+              SignInGuideBar(step: step),
+              const SizedBox(height: 12),
+            ],
+          ],
+        ),
+      ),
     ),
   );
   testWidgets('off', (t) => picture(t, 'off', phone()..on = false));
