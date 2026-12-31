@@ -8,7 +8,6 @@ import '../app_info.dart';
 import '../app_settings.dart';
 import 'core_controller.dart';
 import 'models.dart';
-import 'models_more.dart';
 import 'updates.dart';
 
 /// Where the anonymous daily report goes; empty (a build that names none)

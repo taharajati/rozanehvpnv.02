@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:arman_vpn/app_settings.dart';
 import 'package:arman_vpn/core/core_controller.dart';
-import 'package:arman_vpn/core/models_more.dart';
+import 'package:arman_vpn/core/models.dart';
 import 'package:arman_vpn/core/usage_report.dart';
 import 'package:flutter_test/flutter_test.dart';
 
